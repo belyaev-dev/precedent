@@ -23,6 +23,8 @@ uvx --from camoufox python -I scripts/fetch-browser.py <url> /tmp/precedent-sour
 
 The fallback is for one page that a person has chosen to write a card from. It is never used to crawl a site, and never for a source whose publisher has reserved rights against summarising, reuse or AI use in the page or its terms, or publishes under a no-derivatives licence: drop those, however they were reachable. Say in the pull request which sources came through the browser and why. Source text never goes in the repository.
 
+When the live page is gone, or neither fetcher can reach it after two tries each, an Internet Archive snapshot of the same article may be used: fetch the snapshot with `fetch-source.mjs`, put its address in `source.archive_url`, keep the original address in `source.url`, and give both a row in the ledger. A snapshot does not change the rights rule: a source that would be dropped for reserved rights is dropped whichever copy was reachable. Say in the pull request which sources came from a snapshot.
+
 Open the saved file and make sure it is the whole article: it ends where the article ends, not at a sign-in prompt. `check-source.mjs` rejects a saved page that is only a shell.
 
 Read the whole saved file before writing anything. Every fact in a card comes from that text, never from memory or a search snippet.
@@ -57,6 +59,7 @@ Read the whole saved file before writing anything. Every fact in a card comes fr
 
 - Set a tier only when a stated number supports that exact axis: peak per-second traffic on this system, its total stored state, the engineers who build and operate it.
 - A daily count may support an `estimated` traffic tier, with a `note`, only when the arithmetic lands clearly inside one tier.
+- An author who says they build and run the system alone ("I run this by myself", "a one-person company", "solo founder") supports team tier 0, as `estimated`, with the passage in the `note`. Writing in the first person is not enough: the source has to say there is nobody else.
 - A bound that could sit in more than one tier supports none: one table's size, one migration's volume below the top tier, a company-wide headcount above five.
 - A bound that lies wholly inside an end tier pins it, as `estimated` with a `note`: a lower bound above the top tier's floor (1.5 PB moved in one migration is data tier 5; "hundreds of billions of events a day" is traffic tier 5), or an upper bound within tier 0 (a company with four backend engineers is team tier 0).
 - Traffic is load on the operator's own system in normal service. Requests a third-party CDN absorbed, and a one-off abuse spike, are context: record them as metrics tagged `other`, with the boundary in the `qualifier`.
