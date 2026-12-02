@@ -1,0 +1,226 @@
+schema: 1
+id: listennotes-2019-boring-stack
+title: One person runs Listen Notes on 20 plain AWS servers with Django, PostgreSQL and Elasticsearch, and no containers or CI
+org: Listen Notes
+system: Podcast search website and API
+architecture:
+  text: "Listen Notes is a podcast search website and a developer API, built and run by one person. As of May 2019 it ran on 20 production servers on AWS: a Django backend behind NGINX and uWSGI, PostgreSQL as the main store, an Elasticsearch cluster for search, Redis, and Celery workers for offline processing."
+  locator: "Section: Overview | Section: Backend | Near: this is a one-person company"
+components:
+  - name: production-web
+    role: "Serves the web traffic of the website."
+    locator: "Near: production-web serves web traffics for ListenNotes.com"
+  - name: production-api
+    role: "Serves API traffic. Two versions of the API ran side by side as of May 2019, a legacy one and a new one."
+    locator: "Near: production-api serves api traffics"
+  - name: production-db
+    role: "Runs PostgreSQL, the main data store, as a master and a slave."
+    tech: postgres
+    locator: "Near: production-db runs PostgreSQL (master & slave) | Near: The main data store is PostgreSQL"
+  - name: production-es
+    role: "An Elasticsearch cluster that indexes podcasts and episodes and answers search queries."
+    tech: elasticsearch
+    locator: "Near: production-es runs an Elasticsearch cluster | Near: index podcasts & episodes and to serve"
+  - name: production-worker
+    role: "Runs offline processing that keeps the podcast database up to date and produces search ranking and recommendations. Celery runs the tasks and Celery Beat schedules them."
+    tech: celery
+    locator: "Near: production-worker runs offline processing tasks | Near: Celery is used for offline processing"
+  - name: production-lb
+    role: "The load balancer. Redis and RabbitMQ also run on this server, which the author says is for convenience and not ideal."
+    tech: nginx
+    locator: "Near: production-lb is the load balancer | Near: I put NGINX in front of uWSGI"
+  - name: production-pangu
+    role: "A production-like server for running one-off scripts and testing changes."
+    locator: "Near: production-pangu is the production-like server"
+as_of: "2019-05"
+evidence: production
+workloads: [crud-app, search-indexing, job-queue]
+# The post names PostgreSQL (a master and a slave) as the main data store behind several web, API and worker
+# servers. The Elasticsearch cluster holds a search index of the same podcasts and episodes. The post does
+# not name an AWS region.
+footprint:
+  shape: single-database
+  locator: "Near: production-db runs PostgreSQL (master & slave) | Near: The main data store is PostgreSQL"
+scale:
+  # The post gives no request rate and no data size. The team is stated: a one-person company.
+  traffic: null
+  data: null
+  team:
+    tier: 0
+    basis: stated
+  metrics:
+    - axis: team
+      name: people in the company
+      value: 1
+      unit: person
+      qualifier: the author
+      locator: "Near: this is a one-person company"
+    - axis: other
+      name: production servers
+      value: 20
+      unit: servers
+      qualifier: on AWS, as of May 5, 2019
+      locator: "Near: There are 20 production servers"
+    - axis: other
+      name: servers the service first ran on
+      value: 3
+      unit: DigitalOcean droplets
+      qualifier: in January 2017, about $30 a month in total
+      locator: "Near: running on 3 DigitalOcean droplets"
+    - axis: other
+      name: monthly cost of the first setup
+      value: 30
+      unit: US dollars per month
+      qualifier: approximate; the 3 DigitalOcean droplets of January 2017
+      locator: "Near: running on 3 DigitalOcean droplets"
+source:
+  url: https://www.listennotes.com/blog/the-boring-technology-behind-a-one-person-23/
+  archive_url: null
+  title: The boring technology behind a one-person Internet company
+  publisher: The Official Listen Notes Blog
+  author: Wenbin Fang
+  published: "2019-12"
+  published_note: The page is headed Jan. 24, 2018; its body was revised with figures as of May 2019 and a note dated Dec 2019, the date given here.
+  party: first
+  retrieved_at: "2026-12-02"
+  reuse_basis: factual_summary
+review:
+  extracted_by: Claude (feed 25)
+  reviewed_by: PENDING human review
+  reviewed_at: "2026-12-02"
+status: current
+later_update:
+  text: "A note dated December 2019 says the post is no longer very up to date and that the stack kept evolving and was becoming somewhat complex. A note dated February 2025 points to a refreshed account of the stack."
+  locator: "Near: This post is not very up-to-date now | Near: We've got a refreshed version"
+records:
+  - id: d1
+    kind: decision
+    topics: [deployment-rollout]
+    title: Run processes under Supervisord on plain Ubuntu servers, with no Docker, Kubernetes or serverless
+    chosen:
+      text: "Every server ran Ubuntu with Supervisord managing the processes. The author used no Docker, no Kubernetes and nothing serverless. Servers were named by role and number, and most roles could be scaled out by adding another numbered server."
+      locator: "Near: Supervisord is used for process management | Near: how about Docker / Kubernetes / serverless? Nope | Near: Most of these servers can be horizontally scaled"
+    rejected: []
+    forcing_condition: null
+    rationale:
+      text: "The author says experience teaches when not to over-engineer. He had done early Docker work at a previous employer in 2014 and judged it good for a mid-sized startup but possibly overkill for a tiny one-person one. By boring he says he means the stack he already knew, so he could launch quickly and attend to the business."
+      locator: "Near: you know when not to over-engineer | Near: I just use the tech stack that"
+    worked_before: null
+    cost_paid: null
+    outcome: null
+    applies_from: null
+    aliases:
+      - no kubernetes for a solo founder
+      - one person startup stack
+      - supervisord instead of containers
+      - boring technology
+      - avoid over-engineering
+    tech: [supervisord, ubuntu, aws]
+  - id: d2
+    kind: decision
+    topics: [deployment-rollout]
+    title: Deploy from a laptop with one Ansible-driven script, and use no CI tool
+    chosen:
+      text: "A wrapper script run on the author's MacBook takes the environment, a version of the single repository and a server group. Ansible then builds and uploads JavaScript bundles to S3 for web deploys, clones the repository into a timestamp-named folder on each target, installs new Python dependencies, switches a symlink and restarts through supervisorctl. Deploying a named commit is how a bad deployment is rolled back. The same Ansible files provision servers and the Vagrant development machine."
+      locator: "Section: Machine provisioning & code deployment | Near: same set of Ansible yaml files"
+    rejected: []
+    forcing_condition: null
+    rationale:
+      text: "The author says he does not use CI tools and prefers very simple things that work."
+      locator: "Near: I don’t use those fancy CI tools"
+    worked_before: null
+    cost_paid: null
+    outcome: null
+    applies_from: null
+    aliases:
+      - deploy script from laptop
+      - no ci pipeline
+      - symlink switch deploy
+      - ansible deploy rollback by commit
+      - monorepo single developer
+    tech: [ansible, supervisord, s3]
+  - id: d3
+    kind: decision
+    topics: [datastore-choice]
+    title: Use PostgreSQL as the main store because the author knew it, with Elasticsearch for search and Redis beside it
+    chosen:
+      text: "PostgreSQL is the main data store, run as a master and a slave. Elasticsearch indexes podcasts and episodes and serves search queries. Redis is used for caching and stats among other things, and the author says it is heavily used for counting each API user's requests in the current billing cycle."
+      locator: "Near: The main data store is PostgreSQL | Near: production-db runs PostgreSQL (master & slave) | Near: Redis is heavily used here"
+    rejected: []
+    forcing_condition: null
+    rationale:
+      text: "The author had many years of development and operational experience with PostgreSQL and calls battle-tested technology good because it lets him sleep at night."
+      locator: "Near: battle tested technology is good"
+    worked_before: null
+    cost_paid: null
+    outcome: null
+    applies_from: null
+    aliases:
+      - choose the database you know
+      - postgres plus elasticsearch
+      - redis api usage counters
+      - metered api billing counter
+    tech: [postgres, elasticsearch, redis]
+  - id: d4
+    kind: decision
+    topics: [async-processing]
+    title: Run offline processing with Celery and schedule it with Celery Beat
+    chosen:
+      text: "Celery runs the offline processing and Celery Beat schedules tasks, which the author likens to cron jobs but a little nicer. Worker servers use it to keep the podcast database current and to compute search ranking and recommendations. If Listen Notes gains traction and Celery and Beat cause scaling issues, the author says he will probably switch to two projects he wrote for a previous employer."
+      locator: "Near: Celery is used for offline processing | Near: production-worker runs offline processing tasks | Near: I probably will switch to the two"
+    rejected: []
+    forcing_condition: null
+    rationale: null
+    worked_before: null
+    cost_paid: null
+    outcome: null
+    applies_from: null
+    aliases:
+      - celery beat scheduler
+      - background jobs django
+      - cron replacement
+      - periodic tasks
+    tech: [celery]
+  - id: d5
+    kind: decision
+    topics: [capacity-cost]
+    title: Keep the web servers significantly over-provisioned in case of a traffic spike
+    chosen:
+      text: "The web servers are significantly over-provisioned, in case press coverage or something else brings a huge spike."
+      locator: "Near: The web servers are significantly over-provisioned"
+    rejected: []
+    forcing_condition: null
+    rationale:
+      text: "The author describes himself as always very careful and practical about operational matters."
+      locator: "Near: I’m always very careful & practical"
+    worked_before: null
+    cost_paid: null
+    outcome: null
+    applies_from: null
+    aliases:
+      - headroom for press spike
+      - overprovision instead of autoscaling
+      - traffic spike from hacker news
+    tech: [aws]
+  - id: d6
+    kind: decision
+    topics: [observability]
+    title: Page one person by phone through Datadog and PagerDuty, and send application events to Slack
+    chosen:
+      text: "Datadog holds high-level metrics on a simple dashboard and is connected to PagerDuty, which alerts the author by phone call and SMS. Rollbar catches unexpected exceptions in the Django code and notifies by email and Slack. The backend also posts to Slack through incoming webhooks when a user signs up or does something of interest."
+      locator: "Section: Monitoring & alerting"
+    rejected: []
+    forcing_condition: null
+    rationale:
+      text: "The author says the monitoring is there to give him confidence when he changes things on the production servers."
+      locator: "Near: boost my confidence when I am messing"
+    worked_before: null
+    cost_paid: null
+    outcome: null
+    applies_from: null
+    aliases:
+      - solo on-call
+      - pagerduty for one person
+      - slack as event feed
+      - exception tracking
+    tech: [datadog, pagerduty, rollbar, slack]
