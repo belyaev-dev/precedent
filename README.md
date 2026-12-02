@@ -4,7 +4,7 @@ Evidence for system design. Precedent is a corpus of short, source-checked recor
 
 It exists because agents design from memory, and memory produces the interview answer: a gateway, five services, a message bus, a cache and a search cluster, whatever the product's actual load. Precedent aims to give the agent something better to reason from: what a team at a comparable scale chose, what forced the choice, what the simpler setup handled before that, and what broke.
 
-> **Status: pilot.** The corpus holds a first batch of draft cards. Each was extracted by a model from its source and checked against that source by a second model and by script, but **none has yet been reviewed by a person**; every card says so in its `review` block. Treat them as leads to verify, not as settled fact. The skill, the server and the website are first versions. See [Roadmap](#roadmap).
+> **Status: pilot.** The corpus holds about 450 draft cards. Each was extracted by a model from its source and checked against that source by a second model and by script, but **none has yet been reviewed by a person**; every card says so in its `review` block. Treat them as leads to verify, not as settled fact. The skill, the server and the website are first versions. See [Roadmap](#roadmap).
 
 ## Using it
 
@@ -120,7 +120,7 @@ If a card misstates its source, is out of date, or you are the publisher and wan
 ## Roadmap
 
 1. **Review.** Have a person read each card against its source, starting with one workload.
-2. **Benchmark over the server.** The results in [`bench/`](bench/) measured the skill reading cards from disk. Run the same briefs with the skill searching through the MCP server.
+2. **Benchmark on the full corpus.** The latest results in [`bench/`](bench/) were measured over the MCP server when the corpus held 38 cards. Run the same briefs against the corpus as it is now, and repeat the citation audit.
 3. **Corpus.** Grow by workload shape, deep before wide.
 4. **Pro plan.** Higher limits, and private cards: a team's own decision records and post-mortems searched beside the corpus.
 

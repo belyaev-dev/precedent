@@ -10,7 +10,7 @@ export const Route = createFileRoute("/")({
   component: Landing,
 });
 
-// Figures from bench/RESULTS.md, run 3.
+// Figures from bench/RESULTS.md, run 6.
 const FIGURES = [
   ["3.9", "instead of 5.4", "components in a small-system design"],
   ["6.6", "instead of 10.0", "components in a large-system design"],
@@ -18,9 +18,9 @@ const FIGURES = [
 ];
 
 const SMALL_SYSTEMS = [
-  ["SourceHut, 2020. A code forge on 10 hand-provisioned servers, no Kubernetes or Docker.", "sourcehut-2020-simple-infrastructure#d1"],
   ["Stack Overflow, 2016. Every Q&A site from one application on two SQL Server clusters, 209 million requests in a day.", "stackoverflow-2016-architecture#d1"],
   ["A Rails client, 2023. Redis and Sidekiq removed for a job queue on the existing Postgres database.", "tosbourn-2023-client-rails-jobs#d1"],
+  ["HEY, 2023. Part of its job processing moved from Resque on Redis to a database-backed queue.", "37signals-2023-solid-queue#d1"],
 ];
 
 type Box = [label: string, left: number, top: number, width: number, height: number, className?: string];
@@ -112,7 +112,8 @@ function Landing() {
           ))}
         </div>
         <p className="muted measure" style={{ marginTop: 32 }}>
-          Ten design briefs at two sizes, three runs each, judged by a second model. Method and limits are in the{" "}
+          Ten design briefs at two sizes, three runs each, judged by a second model, measured when the corpus held 38 cards. Method and limits are
+          in the{" "}
           <a href={`${REPO}/blob/main/bench/RESULTS.md`}>repository</a>.
         </p>
       </section>
