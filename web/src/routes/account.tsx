@@ -40,7 +40,7 @@ function SignIn({ methods }: { methods: Extract<Account, { signedIn: false }>["m
         <h1 className="page-title">Sign in</h1>
       </div>
       <p className="lede" style={{ marginTop: 20 }}>
-        A key is free and allows {count(PLANS.free.calls)} tool calls a month. Signing in also opens every card on this site.
+        A key is free and allows {count(PLANS.free.calls)} tool calls a month. Signing in also opens every card on this site; the job-queue cards are open without it.
       </p>
 
       {methods.github && (

@@ -5,7 +5,9 @@ export const MCP_URL = `${SITE_URL}/api/mcp`;
 // Where to write about an account, a card or these terms.
 export const CONTACT_URL = `${REPO}/issues/new`;
 export const WAITLIST_URL = `${REPO}/issues/new?title=Private+precedent+waitlist`;
-// How many records the catalogue lists to a visitor who is not signed in.
+// The workload whose cards anyone may read in full, with the sample cards. The rest need a free account.
+export const OPEN_WORKLOAD = "job-queue";
+// How many records of the other cards the catalogue lists to a visitor who is not signed in.
 export const FREE_RESULTS = 20;
 
 // Sized against Cloudflare's included usage: a call is two Worker requests, one D1 row read and one row written,

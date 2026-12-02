@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { CopyButton } from "../../components/CopyButton";
 import { RecordFields } from "../../components/RecordFields";
 import { getCard, getCorpusVersion } from "../../corpus/api";
-import { KIND, SETUP, pageHead, plural, sentence } from "../../site";
+import { KIND, OPEN_WORKLOAD, SETUP, pageHead, plural, sentence } from "../../site";
 
 const EVIDENCE = { production: "Reported from production", incident: "Incident report", experiment: "Experiment" };
 
@@ -99,7 +99,8 @@ function Outline({ outline }: { outline: Extract<Found, { locked: true }>["outli
             </svg>
             <p>
               <Link to="/account">Sign in</Link> to read what was chosen, what was rejected and what it cost, each with its place in the source. An
-              account is free.
+              account is free. The{" "}
+              <Link to="/cards" search={{ workload: [OPEN_WORKLOAD] }}>{OPEN_WORKLOAD} cards</Link> are open without one.
             </p>
           </div>
         </section>
