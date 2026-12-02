@@ -5,7 +5,7 @@ import { env } from "../server/env";
 import { currentUser } from "../server/session";
 import { repoStars } from "../server/stars";
 import { FREE_RESULTS } from "../site";
-import { corpus, isReviewed, sampleIds, type Query } from "./store.server";
+import { corpus, isOpen, isReviewed, type Query } from "./store.server";
 import type { RecordRow } from "./types";
 
 // What the header and footer of every page show.
@@ -45,8 +45,11 @@ export const searchRecords = createServerFn({ method: "GET" })
     const { cards, entries, search, workloadGroups } = await corpus();
     const matched = search(data);
     const signedIn = (await currentUser()) !== null;
+    // A visitor is listed every record of a card they may read, and the first few of the others.
+    const open = new Set(cards.filter(isOpen).map((card) => card.id));
+    let others = 0;
     return {
-      rows: signedIn ? matched : matched.slice(0, FREE_RESULTS),
+      rows: signedIn ? matched : matched.filter((row) => open.has(row.cardId) || ++others <= FREE_RESULTS),
       matched: matched.length,
       cards: cards.length,
       records: entries.length,
@@ -54,15 +57,15 @@ export const searchRecords = createServerFn({ method: "GET" })
     };
   });
 
-// A sample card is open to anyone. Any other card is shown in full to a signed-in reader, and as an
-// outline (what the system is and which records it holds) to everyone else.
+// A sample card and a card of the open workload are open to anyone. Any other card is shown in full to a
+// signed-in reader, and as an outline (what the system is and which records it holds) to everyone else.
 export const getCard = createServerFn({ method: "GET" })
   .validator((id: string) => String(id))
   .handler(async ({ data: id }) => {
     const { cards, row } = await corpus();
     const card = cards.find((c) => c.id === id);
     if (!card) throw notFound();
-    if (sampleIds.has(card.id) || (await currentUser())) return { locked: false as const, card };
+    if (isOpen(card) || (await currentUser())) return { locked: false as const, card };
     const { id: cardId, title, org, system, as_of, evidence, source } = card;
     return { locked: true as const, outline: { id: cardId, title, org, system, as_of, evidence, source, records: card.records.map((record) => row(card, record)) } };
   });

@@ -2,6 +2,7 @@
 // In production the cards come from the precedent-corpus R2 bucket; the sample cards bundled at build time
 // are the fallback, and are what a checkout without the bucket serves.
 import { env } from "../server/env";
+import { OPEN_WORKLOAD } from "../site";
 import samples from "./corpus.gen.json";
 import type { Card, CardRecord, RecordRow } from "./types";
 
@@ -17,6 +18,9 @@ export const isReviewed = (card: Card) => !/^pending/i.test(card.review.reviewed
 
 /** The cards published in the public repository. Anyone may read these in full. */
 export const sampleIds = new Set((samples.cards as unknown as Card[]).map((card) => card.id));
+
+/** Whether a visitor who is not signed in may read the card in full: a sample card, or one of the open workload. */
+export const isOpen = (card: Card) => sampleIds.has(card.id) || card.workloads.includes(OPEN_WORKLOAD);
 
 const STOPWORDS = new Set("a an and are as at be by for from how in is it its of on or our that the to under we with what when which".split(" "));
 const tokens = (text: string) => [...new Set(text.toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 1 && !STOPWORDS.has(t)))];
