@@ -101,7 +101,7 @@ export type Corpus = ReturnType<typeof makeCorpus>;
 const OBJECT = "cards.json";
 const RECHECK_MS = 60_000;
 const bundled = makeCorpus(samples.version, samples.cards as unknown as Card[]);
-let loaded: { corpus: Corpus; etag: string } | undefined;
+let loaded: { corpus: Corpus; etag: string; uploaded: number } | undefined;
 let checkedAt = 0;
 
 async function read(bucket: R2Bucket): Promise<Corpus> {
@@ -110,7 +110,9 @@ async function read(bucket: R2Bucket): Promise<Corpus> {
     // An unchanged file comes back without a body.
     if (object && "body" in object) {
       const file = (await object.json()) as { version: string; cards: Card[] };
-      loaded = { corpus: makeCorpus(file.version, file.cards), etag: object.etag };
+      // Requests read on their own, so two reads can finish out of order: an older upload never replaces a newer one.
+      const uploaded = object.uploaded.getTime();
+      if (!loaded || uploaded >= loaded.uploaded) loaded = { corpus: makeCorpus(file.version, file.cards), etag: object.etag, uploaded };
     }
   } catch (error) {
     // Keep serving what was loaded last; a failed refresh must not take the site down.
