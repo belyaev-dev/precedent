@@ -103,7 +103,6 @@ const RECHECK_MS = 60_000;
 const bundled = makeCorpus(samples.version, samples.cards as unknown as Card[]);
 let loaded: { corpus: Corpus; etag: string } | undefined;
 let checkedAt = 0;
-let reading: Promise<Corpus> | undefined;
 
 async function read(bucket: R2Bucket): Promise<Corpus> {
   try {
@@ -124,10 +123,10 @@ async function read(bucket: R2Bucket): Promise<Corpus> {
 export function corpus(): Promise<Corpus> {
   const bucket = env.CORPUS;
   if (!bucket) return Promise.resolve(bundled);
-  if (reading) return reading;
   if (loaded && Date.now() - checkedAt < RECHECK_MS) return Promise.resolve(loaded.corpus);
+  // The request that finds the minute up does the read itself, and the others are served what is loaded meanwhile.
+  // A read is never shared between requests: a Worker cancels a request's reads when its client goes away, and
+  // every request waiting on that read would then wait for nothing.
   checkedAt = Date.now();
-  // Requests that arrive during a read share it, so none of them is answered from the samples meanwhile.
-  reading = read(bucket).finally(() => (reading = undefined));
-  return reading;
+  return read(bucket);
 }
