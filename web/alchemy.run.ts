@@ -44,6 +44,22 @@ export default Alchemy.Stack(
     if (live) {
       const zone = Cloudflare.Zone.Zone.lookup({ name: DOMAIN });
       yield* Cloudflare.Email.SendingSubdomain("Mail", { zoneId: zone.zoneId, name: MAIL_DOMAIN });
+      // The catalogue's filters combine into millions of addresses, and crawlers were asking for 1.7 million of them
+      // a day, each one rendered by the Worker. A person changing filters on the page never loads such an address:
+      // the page asks the server for the rows instead. So a filtered address opened directly gets Cloudflare's
+      // check, which a browser passes and a crawler does not, before it reaches the Worker. The catalogue without
+      // filters and every card page are not touched. This resource owns all of the zone's custom firewall rules.
+      yield* Cloudflare.Ruleset.Ruleset("Firewall", {
+        zone,
+        phase: "http_request_firewall_custom",
+        rules: [
+          {
+            description: "Check the browser before a filtered catalogue page",
+            expression: `(http.request.uri.path in {"/cards" "/cards/"} and http.request.uri.query ne "")`,
+            action: "managed_challenge",
+          },
+        ],
+      });
     }
     if (live) {
       // What the cards repository's workflow needs to upload: a token that can write R2 objects and nothing else.

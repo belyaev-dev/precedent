@@ -101,9 +101,8 @@ export type Corpus = ReturnType<typeof makeCorpus>;
 const OBJECT = "cards.json";
 const RECHECK_MS = 60_000;
 const bundled = makeCorpus(samples.version, samples.cards as unknown as Card[]);
-let loaded: { corpus: Corpus; etag: string } | undefined;
+let loaded: { corpus: Corpus; etag: string; uploaded: number } | undefined;
 let checkedAt = 0;
-let reading: Promise<Corpus> | undefined;
 
 async function read(bucket: R2Bucket): Promise<Corpus> {
   try {
@@ -111,7 +110,9 @@ async function read(bucket: R2Bucket): Promise<Corpus> {
     // An unchanged file comes back without a body.
     if (object && "body" in object) {
       const file = (await object.json()) as { version: string; cards: Card[] };
-      loaded = { corpus: makeCorpus(file.version, file.cards), etag: object.etag };
+      // Requests read on their own, so two reads can finish out of order: an older upload never replaces a newer one.
+      const uploaded = object.uploaded.getTime();
+      if (!loaded || uploaded >= loaded.uploaded) loaded = { corpus: makeCorpus(file.version, file.cards), etag: object.etag, uploaded };
     }
   } catch (error) {
     // Keep serving what was loaded last; a failed refresh must not take the site down.
@@ -124,10 +125,10 @@ async function read(bucket: R2Bucket): Promise<Corpus> {
 export function corpus(): Promise<Corpus> {
   const bucket = env.CORPUS;
   if (!bucket) return Promise.resolve(bundled);
-  if (reading) return reading;
   if (loaded && Date.now() - checkedAt < RECHECK_MS) return Promise.resolve(loaded.corpus);
+  // The request that finds the minute up does the read itself, and the others are served what is loaded meanwhile.
+  // A read is never shared between requests: a Worker cancels a request's reads when its client goes away, and
+  // every request waiting on that read would then wait for nothing.
   checkedAt = Date.now();
-  // Requests that arrive during a read share it, so none of them is answered from the samples meanwhile.
-  reading = read(bucket).finally(() => (reading = undefined));
-  return reading;
+  return read(bucket);
 }

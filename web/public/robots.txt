@@ -1,6 +1,8 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+# The catalogue's filters combine into more addresses than a crawler can finish. The catalogue itself and every card stay open.
+Disallow: /cards?
 Disallow: /account
 Disallow: /admin
 

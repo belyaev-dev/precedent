@@ -43,9 +43,11 @@ function Catalogue() {
   const chip = (filter: Filter, value: string, label = value) => {
     const picked = search[filter] ?? [];
     const on = picked.includes(value);
-    const next = on ? picked.filter((v) => v !== value) : [...picked, value];
+    // Sorted, so one set of filters has one address whatever order it was picked in. Crawlers are told not to follow:
+    // the combinations are more pages than they can finish, and robots.txt closes them as well.
+    const next = (on ? picked.filter((v) => v !== value) : [...picked, value]).sort();
     return (
-      <Link key={value} to="." search={(prev) => ({ ...prev, [filter]: next.length ? next : undefined })} aria-current={on ? "true" : undefined} resetScroll={false}>
+      <Link key={value} to="." search={(prev) => ({ ...prev, [filter]: next.length ? next : undefined })} aria-current={on ? "true" : undefined} resetScroll={false} rel="nofollow">
         {label}
       </Link>
     );
